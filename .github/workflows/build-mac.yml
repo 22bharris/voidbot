@@ -1,0 +1,46 @@
+name: Build vcvoid for macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      rack_sdk_version:
+        description: "VCV Rack SDK version (must be a 2.x release on vcvrack.com)"
+        default: "2.5.2"
+        required: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: macos-15-intel   # Intel Mac build (use this one for Big Sur on Intel)
+          - arch: arm64
+            runner: macos-latest     # Apple silicon build
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # plugin/Makefile calls git describe / rev-parse
+
+      - name: Download Rack SDK
+        run: |
+          curl -fsSL -o sdk.zip \
+            "https://vcvrack.com/downloads/Rack-SDK-${{ inputs.rack_sdk_version }}-mac-x64+arm64.zip"
+          unzip -q sdk.zip -d "$RUNNER_TEMP"
+          echo "RACK_DIR=$RUNNER_TEMP/Rack-SDK" >> "$GITHUB_ENV"
+
+      - name: Build plugin
+        working-directory: plugin
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"   # Big Sur minimum
+        run: make dist RACK_DIR="$RACK_DIR" -j4
+
+      - name: Upload plugin package
+        uses: actions/upload-artifact@v4
+        with:
+          name: vcvoid-mac-${{ matrix.arch }}
+          path: plugin/dist/*.vcvplugin
+          if-no-files-found: error
