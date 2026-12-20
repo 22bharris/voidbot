@@ -29,15 +29,20 @@ jobs:
         run: |
           curl -fsSL -o sdk.zip \
             "https://vcvrack.com/downloads/Rack-SDK-${{ inputs.rack_sdk_version }}-mac-x64+arm64.zip"
-          unzip -q sdk.zip -d "$RUNNER_TEMP"
-          echo "RACK_DIR=$RUNNER_TEMP/Rack-SDK" >> "$GITHUB_ENV"
+          unzip -q sdk.zip -d "$RUNNER_TEMP/sdk"
+          PLUGIN_MK=$(find "$RUNNER_TEMP/sdk" -name plugin.mk | head -1)
+          echo "Found: $PLUGIN_MK"
+          test -n "$PLUGIN_MK"
+          echo "RACK_DIR=$(dirname "$PLUGIN_MK")" >> "$GITHUB_ENV"
 
       - name: Build plugin
         working-directory: plugin
         env:
           MACOSX_DEPLOYMENT_TARGET: "11.0"   # Big Sur minimum
-        run: make dist RACK_DIR="$RACK_DIR" -j4
-
+        run: |
+          echo "RACK_DIR=$RACK_DIR"; ls "$RACK_DIR" | head
+          make dist RACK_DIR="$RACK_DIR" -j4
+          
       - name: Upload plugin package
         uses: actions/upload-artifact@v4
         with:
