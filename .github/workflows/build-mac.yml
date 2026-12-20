@@ -40,9 +40,19 @@ jobs:
         env:
           MACOSX_DEPLOYMENT_TARGET: "11.0"   # Big Sur minimum
         run: |
-          echo "RACK_DIR=$RACK_DIR"; ls "$RACK_DIR" | head
-          make dist RACK_DIR="$RACK_DIR" -j4
-          
+          ls "$RACK_DIR" | grep -i plugin || true
+          make RACK_DIR="$RACK_DIR" -j4
+
+      - name: Package plugin
+        working-directory: plugin
+        run: |
+          ls
+          mkdir -p dist/vcvoid
+          cp plugin.dylib plugin.json dist/vcvoid/
+          cp -R res dist/vcvoid/
+          (cd dist && zip -qr vcvoid-2.0.0-mac-${{ matrix.arch }}.vcvplugin vcvoid)
+          ls dist
+
       - name: Upload plugin package
         uses: actions/upload-artifact@v4
         with:
