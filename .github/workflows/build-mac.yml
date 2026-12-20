@@ -34,25 +34,19 @@ jobs:
           test -n "$PLUGIN_MK"
           echo "RACK_DIR=$(dirname "$PLUGIN_MK")" >> "$GITHUB_ENV"
 
-      - name: Build plugin
+      - name: Install zstd
+        run: brew install zstd || true
+
+      - name: Build and package plugin
         env:
           MACOSX_DEPLOYMENT_TARGET: "11.0"   # Big Sur minimum
         run: |
-          ls
-          make RACK_DIR="$RACK_DIR" -j4
-
-      - name: Package plugin
-        run: |
-          ls
-          rm -rf pkg && mkdir -p pkg/voidbot
-          cp plugin.dylib plugin.json pkg/voidbot/
-          if [ -d res ]; then cp -R res pkg/voidbot/; fi
-          (cd pkg && zip -qr voidbot-mac-${{ matrix.arch }}.vcvplugin voidbot)
-          ls pkg
+          make dist RACK_DIR="$RACK_DIR" -j4
+          ls dist
 
       - name: Upload plugin package
         uses: actions/upload-artifact@v4
         with:
           name: voidbot-mac-${{ matrix.arch }}
-          path: pkg/*.vcvplugin
+          path: dist/*.vcvplugin
           if-no-files-found: error
