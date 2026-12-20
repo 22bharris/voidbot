@@ -1,4 +1,4 @@
-name: Build vcvoid for macOS
+name: Build voidbot for macOS
 
 on:
   workflow_dispatch:
@@ -23,7 +23,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # plugin/Makefile calls git describe / rev-parse
+          fetch-depth: 0
 
       - name: Download Rack SDK
         run: |
@@ -31,31 +31,28 @@ jobs:
             "https://vcvrack.com/downloads/Rack-SDK-${{ inputs.rack_sdk_version }}-mac-x64+arm64.zip"
           unzip -q sdk.zip -d "$RUNNER_TEMP/sdk"
           PLUGIN_MK=$(find "$RUNNER_TEMP/sdk" -name plugin.mk | head -1)
-          echo "Found: $PLUGIN_MK"
           test -n "$PLUGIN_MK"
           echo "RACK_DIR=$(dirname "$PLUGIN_MK")" >> "$GITHUB_ENV"
 
       - name: Build plugin
-        working-directory: plugin
         env:
           MACOSX_DEPLOYMENT_TARGET: "11.0"   # Big Sur minimum
         run: |
-          ls "$RACK_DIR" | grep -i plugin || true
+          ls
           make RACK_DIR="$RACK_DIR" -j4
 
       - name: Package plugin
-        working-directory: plugin
         run: |
           ls
-          mkdir -p dist/vcvoid
-          cp plugin.dylib plugin.json dist/vcvoid/
-          cp -R res dist/vcvoid/
-          (cd dist && zip -qr vcvoid-2.0.0-mac-${{ matrix.arch }}.vcvplugin vcvoid)
-          ls dist
+          rm -rf pkg && mkdir -p pkg/voidbot
+          cp plugin.dylib plugin.json pkg/voidbot/
+          if [ -d res ]; then cp -R res pkg/voidbot/; fi
+          (cd pkg && zip -qr voidbot-mac-${{ matrix.arch }}.vcvplugin voidbot)
+          ls pkg
 
       - name: Upload plugin package
         uses: actions/upload-artifact@v4
         with:
-          name: vcvoid-mac-${{ matrix.arch }}
-          path: plugin/dist/*.vcvplugin
+          name: voidbot-mac-${{ matrix.arch }}
+          path: pkg/*.vcvplugin
           if-no-files-found: error
